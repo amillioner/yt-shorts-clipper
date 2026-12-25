@@ -14,6 +14,14 @@ COPY requirements.txt requirements-billing.txt ./
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 RUN pip install --upgrade pip
+# CPU-only hosts: --build-arg TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu
+# installs the pinned torch without its bundled CUDA libraries (several GB).
+# Empty (default) keeps the PyPI wheels the GPU build needs.
+ARG TORCH_INDEX_URL=""
+RUN if [ -n "$TORCH_INDEX_URL" ]; then \
+      grep -E '^(torch|torchvision)==' requirements.txt > /tmp/torch.txt \
+      && pip install --no-cache-dir --index-url "$TORCH_INDEX_URL" -r /tmp/torch.txt; \
+    fi
 RUN pip install --no-cache-dir -r requirements.txt
 # Cloud (paid mode) deps: installed always so one image serves both modes; they
 # are only imported when BILLING_ENABLED is set. Harmless/unused in self-host.
